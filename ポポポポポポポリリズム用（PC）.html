@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ポポポポポポポリリズム用（PC）</title>
+<meta name="claude:search" content="PCのキーボードで遊べる7レーンの音ゲー。BMSの曲フォルダやZIPをドラッグして読み込み、7つのキーで演奏する。7つのテンポが同時に走るポリリズムの内蔵デモ付きで、キー割り当てを変えられ、叩くレーンを選んで残りを自動演奏にできる。黄色い舞台に7色の丸いキャラクターが跳ねる見た目。BMSプレイヤー、リズムゲーム、polyrhythm。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffce1f;--ink:#2a1238;--pit:#2a1238;--w:#fffaf0;--red:#e8274b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--y);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,.file{font-family:inherit;font-weight:800;font-size:16px;line-height:1.3;color:var(--ink);background:var(--w);border:3px solid var(--ink);border-radius:16px;min-height:48px;padding:8px 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,.file:focus-within{outline:4px solid var(--red);outline-offset:2px}
+button.go{background:var(--red);color:#fff;font-size:20px;min-height:60px;width:100%}
+a{color:inherit;font-weight:800}
+[hidden]{display:none!important}
+.in{max-width:1080px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<main id="menu">
+<style>
+#menu header{padding-top:22px}
+#menu h1{font-size:clamp(22px,7.2vw,46px)}
+#menu header p{margin:6px 0 0}
+#hero{display:block;width:100%;height:210px}
+.stage{background:var(--pit);color:var(--w);padding:14px 0 18px}
+#lanes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#lanes button{padding:2px 0;border-radius:12px;font-size:14px;min-height:52px;border-color:transparent;background:#4a2f5a;color:#fff}
+#lanes button[aria-pressed=true]{background:var(--c);color:var(--ink);border-color:#fff}
+#lanes button:disabled{opacity:.3}
+.pre{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pre button{flex:1 1 90px;padding:6px;min-height:44px;font-size:15px}
+.stage p{margin:0 0 10px}
+section.b{padding:24px 0}
+h2{font-size:clamp(19px,5.4vw,24px);margin-bottom:10px}
+#charts{display:grid;gap:8px;margin-bottom:14px}
+#charts button{display:flex;justify-content:space-between;gap:12px;text-align:left;align-items:center;overflow-wrap:anywhere}
+#charts button[aria-pressed=true]{background:var(--ink);color:#fff}
+#charts small{font-size:14px;flex:none}
+.file{display:grid;place-items:center;position:relative;background:var(--w);margin:10px 0}
+.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
+ul,ol{padding-left:1.4em;margin:8px 0}
+#msg{font-weight:800;min-height:1.6em;margin:10px 0 0;overflow-wrap:anywhere}
+#menu .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px;align-items:start}
+#keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+#keys button{background:#fff;color:var(--ink);font-size:18px;min-height:52px;padding:2px;border-width:0 0 5px;border-color:#b9a6c4;border-radius:10px}
+#keys button.wait{background:var(--y);border-color:var(--red)}
+kbd{font:800 14px/1 "M PLUS Rounded 1c",sans-serif;background:var(--w);border:2px solid var(--ink);border-bottom-width:4px;border-radius:7px;padding:2px 7px;display:inline-block}
+#drop{border:3px dashed var(--ink);border-radius:20px;padding:16px;margin:12px 0}
+body.over #drop{background:var(--w)}#drop p{margin:0}
+.set{background:var(--w);padding:24px 0 48px}
+.set label{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:12px;font-weight:800}
+.set input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--red)}
+.set .ck{display:flex;gap:12px;align-items:center;min-height:44px}
+.set .ck input{width:26px;height:26px;accent-color:var(--red);flex:none}
+.set p{font-size:14px}
+</style>
+<header class="in"><h1>ポポポポポポポリリズム用<br>プレイヤー</h1></header>
+<canvas id="hero" aria-label="7匹のポがそれぞれのテンポで跳ねている"></canvas>
+<div class="stage"><div class="in">
+<div id="lanes"></div><div id="keys" aria-label="キー割り当て"></div><p id="kmsg" role="status" style="margin:10px 0 0"></p>
+<div class="pre" id="pre"><button data-p="0,6">両端だけ</button><button data-p="0,3,6">3レーン</button><button data-p="0,1,2,3,4,5,6">全レーン</button><button data-k="0">S D F 空白 J K L</button><button data-k="1">Z S X D C F V</button></div>
+</div></div>
+<section class="b"><div class="in two"><div>
+<h2>曲</h2>
+<div id="charts"></div>
+<button class="go" id="play">叩く</button>
+<p id="msg" role="status"></p>
+<h2 style="margin-top:28px">操作説明</h2>
+<ul><li>「叩く」と表示されたレーンを自分で演奏します。「自動」のレーンは自動で演奏されます。</li><li><kbd>1</kbd>〜<kbd>7</kbd> か、レーンのボタンで「叩く」と「自動」を切り替えます。</li><li>レーンの下のキーをクリックすると、使うキーを変えられます。</li><li><kbd>Enter</kbd> で演奏を始めます。ノーツが白い線に重なったら、そのレーンのキーを押します。</li><li>演奏中は <kbd>↑</kbd> <kbd>↓</kbd> でノーツの速さを変え、<kbd>Esc</kbd> で一時停止します。</li><li>演奏後に、レーンごとの精度とタイミングのズレが表示されます。</li></ul>
+</div><div>
+<h2>導入方法</h2>
+<ol><li><a href="https://manbow.nothing.sh/event/event.cgi?action=More_def&num=424&event=152">BOF:22の配布ページ</a>から「Ogg（軽量）版 8.5MB」をダウンロードします</li><li>ダウンロードしたZIPか、解凍したフォルダを、この画面にドラッグします</li></ol><div id="drop">
+<label class="file"><span>ZIPを選ぶ</span><input type="file" id="file" multiple></label><label class="file"><span>解凍したフォルダを選ぶ</span><input type="file" id="dir" webkitdirectory></label></div>
+
+</div></div></section>
+<section class="set"><div class="in">
+<h2>設定</h2>
+<label for="spd">ノーツの速さ <output id="spdo"></output></label><input type="range" id="spd" min="1" max="10" step="0.5">
+<label for="ofs">判定タイミングの補正 <output id="ofso"></output></label><input type="range" id="ofs" min="-200" max="200" step="5">
+<label class="ck" for="key"><input type="checkbox" id="key">叩いたときに音を鳴らす</label>
+</div></section>
+</main>
+
+<div id="game" hidden>
+<style>
+#game{position:fixed;inset:0;background:var(--pit);color:#fff;user-select:none;-webkit-user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#pause{position:absolute;right:10px;top:10px;min-height:44px;padding:4px 12px;font-size:14px}
+#pop{position:absolute;inset:0;background:#2a1238d9;display:grid;place-content:center;gap:12px;grid-template-columns:min(280px,80vw)}
+#pop button{width:100%}
+</style>
+<canvas id="cv"></canvas><button id="pause">止める</button>
+<div id="pop" hidden><button class="go" id="resume">続ける（Enter）</button><button id="again">最初から</button><button id="quit">曲選びへ</button></div>
+</div>
+
+<div id="res" hidden>
+<style>
+#res{min-height:100%;padding:28px 0 40px}
+#res h2{font-size:18px}
+#rate{font:400 clamp(56px,20vw,104px)/1 "Dela Gothic One",sans-serif;margin:4px 0 8px}
+#cnt{font-weight:800;margin:0 0 20px}
+#per{background:var(--pit);color:#fff;border-radius:20px;padding:16px;margin-bottom:16px}
+#per div{display:grid;grid-template-columns:4.8em minmax(0,1fr) 9.4em;gap:8px;align-items:center;font-size:14px;min-height:34px}
+#per i{height:14px;border-radius:7px;background:#4a2f5a;overflow:hidden}
+#per b{display:block;height:100%}
+#per span{white-space:nowrap;text-align:right}
+#res .r{display:grid;gap:10px}
+</style>
+<div class="in"><h2 id="rt"></h2><div id="rate"></div><p id="cnt"></p>
+<div id="per"></div>
+<div class="r"><button id="fix"></button><button class="go" id="re">もう一回（Enter）</button><button id="back">曲選びへ（Esc）</button></div></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i),COL=['#ff5a6e','#ff9a3c','#fff06a','#6fe08a','#5ad1f5','#9aa5ff','#ff9be0'];
+const BPMS=[122,124,126,128,130,132,134],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CH={11:0,12:1,13:2,14:3,15:4,18:5,19:6};
+const PRE=[[['KeyS','S'],['KeyD','D'],['KeyF','F'],['Space','空白'],['KeyJ','J'],['KeyK','K'],['KeyL','L']],[['KeyZ','Z'],['KeyS','S'],['KeyX','X'],['KeyD','D'],['KeyC','C'],['KeyF','F'],['KeyV','V']]];
+let cfg={spd:5,ofs:0,key:true,keys:PRE[0]},wait=-1;const held=new Set();
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('po7pc')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('po7pc',JSON.stringify(cfg))}catch(e){}};
+let ac,out,pack=null,charts=[],sel=0,hand=new Set([0,6]),G=null,bufs=new Map(),busy=false;
+
+/* ---- 内蔵デモ: 7つのBPMが30秒でちょうど揃う ---- */
+const demo={title:'デモ：7つのポ',level:'1分',demo:true,used:new Set([0,1,2,3,4,5,6]),notes:[],bgm:[],end:61};
+BPMS.forEach((b,l)=>{for(let k=0;k<=b;k++)demo.notes.push({t:k*60/b,l,id:'po'+l,vol:1})});
+demo.notes.sort((a,b)=>a.t-b.t);
+function poBuffer(l){
+  const f=[262,294,349,392,440,523,587][l],r=ac.sampleRate,n=r*.2|0,b=ac.createBuffer(1,n,r),d=b.getChannelData(0);let p=0;
+  for(let i=0;i<n;i++){const t=i/r,q=f*(1-.35*Math.exp(-t*60));p+=2*Math.PI*q/r;
+    const env=Math.min(1,t/.004)*Math.exp(-t*17);
+    d[i]=(Math.sin(p)+.45*Math.sin(2*p)*Math.exp(-t*30)+.2*Math.sin(3*p)*Math.exp(-t*45))*env*.3+(Math.random()*2-1)*.18*Math.exp(-t*350)}
+  return b}
+
+/* ---- BMS解析 ---- */
+function text(buf){const u=new Uint8Array(buf);try{return new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(e){return new TextDecoder('shift_jis').decode(u)}}
+function parse(src,name){
+  const b62=/^\s*#BASE\s+62/im.test(src),N=s=>b62?s:s.toUpperCase();
+  const H={},wav={},bpmx={},stop={},len={},data=[];let rnd=1,ifs=[],maxM=0;
+  for(let ln of src.split(/\r\n|\r|\n/)){
+    ln=ln.trim();if(ln[0]!=='#')continue;let m;
+    if(m=ln.match(/^#(?:SET)?RANDOM\s+(\d+)/i)){rnd=/^#SET/i.test(ln)?+m[1]:1+Math.floor(Math.random()*m[1]);continue}
+    if(m=ln.match(/^#IF\s+(\d+)/i)){ifs.push(+m[1]===rnd);continue}
+    if(/^#ELSE\b/i.test(ln)){if(ifs.length)ifs.push(!ifs.pop());continue}
+    if(/^#END\s?IF/i.test(ln)){ifs.pop();continue}
+    if(/^#ENDRANDOM/i.test(ln))continue;
+    if(ifs.includes(false))continue;
+    if(m=ln.match(/^#(\d{3})([0-9A-Za-z]{2}):\s*(.*)$/)){const M=+m[1],c=m[2].toUpperCase();maxM=Math.max(maxM,M);
+      if(c==='02')len[M]=parseFloat(m[3])||1;else data.push([M,c,m[3].replace(/\s/g,'')]);continue}
+    if(m=ln.match(/^#WAV([0-9A-Za-z]{2})\s+(.+)$/i)){wav[N(m[1])]=m[2].trim();continue}
+    if(m=ln.match(/^#(?:EX)?BPM([0-9A-Za-z]{2})\s+(\S+)/i)){bpmx[N(m[1])]=parseFloat(m[2]);continue}
+    if(m=ln.match(/^#STOP([0-9A-Za-z]{2})\s+(\S+)/i)){stop[N(m[1])]=parseFloat(m[2]);continue}
+    if(m=ln.match(/^#([A-Za-z]+)\s+(.+)$/))H[m[1].toUpperCase()]=m[2].trim();
+  }
+  const st=[0];for(let i=0;i<=maxM;i++)st[i+1]=st[i]+4*(len[i]||1);
+  const ev=[];
+  for(const[M,c,s]of data){const n=s.length>>1;for(let i=0;i<n;i++){const id=N(s.substr(i*2,2));if(id==='00')continue;
+    const b=st[M]+(st[M+1]-st[M])*i/n;
+    if(c==='03')ev.push({b,o:1,bpm:parseInt(id,16)});else if(c==='08'){if(bpmx[id]>0)ev.push({b,o:1,bpm:bpmx[id]})}
+    else if(c==='09')ev.push({b,o:2,stop:stop[id]||0});else if(c==='01'||/^[1256][1-9]$/.test(c))ev.push({b,o:0,c,id})}}
+  ev.sort((x,y)=>Math.abs(x.b-y.b)<1e-9?x.o-y.o:x.b-y.b);
+  let bpm=parseFloat(H.BPM)||130,t=0,b=0;const notes=[],bgm=[],open={},last={},lnobj=H.LNOBJ&&N(H.LNOBJ),vol=(parseFloat(H.VOLWAV)||100)/100;
+  for(const e of ev){t+=(e.b-b)*60/bpm;b=e.b;
+    if(e.o===1){if(e.bpm>0)bpm=e.bpm;continue}
+    if(e.o===2){t+=e.stop/48*60/bpm;continue}
+    const ln=e.c[0]==='5'||e.c[0]==='6',l=CH[ln&&e.c[0]==='5'?'1'+e.c[1]:e.c];
+    if(ln&&open[e.c]){open[e.c].e=t;open[e.c]=null;continue}
+    const o={t,l,id:e.id,vol};
+    if(l===undefined){bgm.push(o);if(ln)open[e.c]=o;continue}
+    if(lnobj&&e.id===lnobj&&last[l]){last[l].e=t;continue}
+    notes.push(o);last[l]=o;if(ln)open[e.c]=o;
+  }
+  const f=name.split('/').pop().replace(/\.\w+$/,'');
+  return{title:H.TITLE?(H.TITLE+(H.SUBTITLE?' '+H.SUBTITLE:'')):f,level:'★'+(H.PLAYLEVEL||'?'),lv:+H.PLAYLEVEL||0,name,wav,notes,bgm,used:new Set(notes.map(n=>n.l)),end:t+4}
+}
+const base=p=>p.replace(/\\/g,'/').split('/').pop().replace(/\.[^.]+$/,'').normalize('NFC').toLowerCase();
+
+/* ---- ファイル読み込み ---- */
+const libs={};
+const lib=u=>libs[u]||(libs[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete libs[u];no(Error('曲を開くためのプログラムを読み込めませんでした。インターネットにつながっているか確認してください。'))};document.head.append(s)}));
+const say=s=>$('msg').textContent=s;
+async function openFiles(files){
+  const ent=[];
+  for(const f of files){
+    const h=new Uint8Array(await f.slice(0,6).arrayBuffer()),s=String.fromCharCode(...h);
+    if(s.startsWith('Rar!')||s.startsWith('7z'))throw Error('RARと7zのファイルは開けません。解凍してから、フォルダごとドラッグしてください。');
+    if(s.startsWith('PK')){
+      await lib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+      const z=await JSZip.loadAsync(f,{decodeFileName:b=>text(Uint8Array.from(b).buffer)});
+      z.forEach((p,o)=>{if(!o.dir&&!p.startsWith('__MACOSX'))ent.push({name:p,get:()=>o.async('arraybuffer')})});
+    }else ent.push({name:f.name,get:()=>f.arrayBuffer()});
+  }
+  const cs=[],snd=new Map();
+  for(const e of ent){
+    if(/\.(bms|bme|bml)$/i.test(e.name)){const c=parse(text(await e.get()),e.name);if(c.notes.length)cs.push(c)}
+    else if(/\.(ogg|wav|mp3|flac)$/i.test(e.name))snd.set(base(e.name),e);
+  }
+  if(!cs.length)throw Error('BMSの譜面が見つかりませんでした。曲のZIPか、ZIPを解凍したフォルダを選んでください。');
+  if(!snd.size)throw Error('譜面は見つかりましたが、音のファイルがありません。譜面と音のファイルが入ったフォルダごと選んでください。');
+  cs.sort((a,b)=>a.lv-b.lv||a.notes.length-b.notes.length);
+  pack=snd;charts=cs;bufs.clear();pick(1);
+}
+const DB=fn=>new Promise((ok,no)=>{const r=indexedDB.open('po7pc',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onerror=()=>no(r.error);r.onsuccess=()=>{const q=fn(r.result.transaction('f','readwrite').objectStore('f'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}});
+async function take(fs){if(!fs.length||busy||G)return;busy=true;say('曲を読み込んでいます…');$('charts').scrollIntoView({block:'center'});
+  try{await openFiles(fs);say(charts.length+'個の譜面を読み込みました。遊ぶ譜面を選んでください。');DB(s=>s.put(fs,'last')).catch(()=>{})}catch(x){say(x.message||'このファイルは読み込めませんでした。')}
+  busy=false}
+for(const i of['file','dir'])$(i).onchange=async e=>{const f=[...e.target.files];e.target.value='';await take(f)};
+async function walk(en,o){if(en.isFile)o.push(await new Promise((a,b)=>en.file(a,b)));else{const rd=en.createReader();for(;;){const l=await new Promise((a,b)=>rd.readEntries(a,b));if(!l.length)break;for(const x of l)await walk(x,o)}}}
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
+addEventListener('drop',async e=>{e.preventDefault();document.body.classList.remove('over');const en=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),fl=[...e.dataTransfer.files],o=[];
+  try{for(const x of en)await walk(x,o)}catch(x){say('ドラッグしたフォルダを読み込めませんでした。「解凍したフォルダを選ぶ」ボタンから選んでください。');return}take(o.length?o:fl)});
+
+/* ---- メニュー ---- */
+const all=()=>[demo,...charts],cur=()=>all()[sel];
+function pick(i){sel=i;const u=[...cur().used].sort();hand=new Set(cur().demo?[0,6]:u);menu()}
+function menu(){
+  $('charts').replaceChildren(...all().map((c,i)=>{const b=document.createElement('button'),a=document.createElement('span'),s=document.createElement('small');
+    a.textContent=c.title;s.textContent=c.level+(c.demo?'':'　'+c.notes.length+'ノーツ');b.append(a,s);b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(!busy){pick(i);say('')}};return b}));
+  $('lanes').innerHTML=COL.map((c,l)=>`<button style="--c:${c}" data-l="${l}" aria-pressed="${hand.has(l)}" ${cur().used.has(l)?'':'disabled'} aria-label="レーン${l+1}">${cur().demo?BPMS[l]:l+1}<br>${hand.has(l)?'叩く':'自動'}</button>`).join('');
+  $('keys').innerHTML=cfg.keys.map((k,l)=>`<button data-l="${l}" class="${wait===l?'wait':''}" aria-label="レーン${l+1}のキー"></button>`).join('');cfg.keys.forEach((k,l)=>$('keys').children[l].textContent=wait===l?'？':k[1]);
+  $('kmsg').textContent=wait>=0?`レーン${wait+1}に使うキーを押してください。Escキーで取り消せます。`:'';
+  $('play').disabled=!hand.size;$('play').textContent=hand.size?'叩く（Enter）':'叩くレーンを1つ以上選んでください';
+}
+$('lanes').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const l=+b.dataset.l;hand.has(l)?hand.delete(l):hand.add(l);menu()};
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b){wait=+b.dataset.l;menu();document.activeElement.blur()}};
+$('pre').onclick=e=>{const k=e.target.dataset.k;if(k){cfg.keys=PRE[k].map(x=>[...x]);wait=-1;save();menu();return}const p=e.target.dataset.p;if(!p||busy)return;const u=[...cur().used].sort(),n=p.split(',').length;
+  hand=new Set(n>=u.length||n===7?u:n===2?[u[0],u[u.length-1]]:[u[0],u[u.length>>1],u[u.length-1]]);menu()};
+const opts=()=>{$('spd').value=cfg.spd;$('ofs').value=cfg.ofs;$('key').checked=cfg.key;$('spdo').textContent=cfg.spd;$('ofso').textContent=(cfg.ofs>0?'+':'')+cfg.ofs+'ms'};
+$('spd').oninput=e=>{cfg.spd=+e.target.value;opts();save()};$('ofs').oninput=e=>{cfg.ofs=+e.target.value;opts();save()};$('key').onchange=e=>{cfg.key=e.target.checked;save()};
+
+/* ---- 音 ---- */
+function audio(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});out=ac.createGain();out.gain.value=.7;const c=ac.createDynamicsCompressor();c.threshold.value=-8;out.connect(c);c.connect(ac.destination)}ac.resume()}
+let vd,vq=Promise.resolve();
+function vorbis(ab){const r=vq.then(async()=>{
+  if(!vd){await lib('https://cdn.jsdelivr.net/npm/@wasm-audio-decoders/ogg-vorbis@0.1.20/dist/ogg-vorbis-decoder.min.js');vd=new window['ogg-vorbis-decoder'].OggVorbisDecoder()}
+  await vd.ready;const d=await vd.decodeFile(new Uint8Array(ab));await vd.reset();
+  if(!d.samplesDecoded)throw Error('empty');
+  const b=ac.createBuffer(d.channelData.length,d.samplesDecoded,d.sampleRate);d.channelData.forEach((c,i)=>b.getChannelData(i).set(c.subarray(0,d.samplesDecoded)));return b});
+  vq=r.catch(()=>{});return r}
+const native=ab=>new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)});
+async function load(c){
+  if(c.demo){for(let l=0;l<7;l++)if(!bufs.has('po'+l))bufs.set('po'+l,poBuffer(l));c.key=n=>n.id;return 0}
+  c.key=n=>c.wav[n.id]?base(c.wav[n.id]):'';
+  const need=[...new Set([...c.notes,...c.bgm].map(c.key))].filter(k=>k&&!bufs.has(k));let i=0,done=0,bad=0;
+  await Promise.all(Array.from({length:4},async()=>{while(i<need.length){const k=need[i++],e=pack.get(k);
+    if(!e)bad++;else{try{const ab=await e.get();let b;try{b=await native(ab.slice(0))}catch(x){b=await vorbis(ab)}bufs.set(k,b)}catch(x){bad++}}
+    say(`演奏に使う音を読み込んでいます（${++done} / ${need.length}）`)}}));
+  if(need.length&&bad===need.length)throw Error('このブラウザでは音のファイルを再生できませんでした。配布ページにある「Wave（軽量）版 30.9MB」をお試しください。');
+  return bad}
+function sound(n,at){const k=G.c.key(n),b=bufs.get(k);if(!b)return;const w=Math.max(at,ac.currentTime),p=G.live.get(k);
+  if(p)try{p.stop(w)}catch(e){}
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=n.vol;s.connect(g);g.connect(out);s.start(w);G.live.set(k,s);G.src.add(s);s.onended=()=>G&&G.src.delete(s)}
+
+/* ---- 演奏 ---- */
+const show=id=>{for(const i of['menu','game','res'])$(i).hidden=i!==id;scrollTo(0,0)};
+async function start(){
+  if(busy||!hand.size)return;busy=true;wait=-1;held.clear();document.activeElement.blur();audio();const c=cur();
+  try{const bad=await load(c);say(bad?`${bad}個の音を読み込めなかったため、その音は鳴りません。`:'')}catch(x){say(x.message);busy=false;return}
+  busy=false;kill();
+  const notes=c.notes.map(n=>({...n,h:hand.has(n.l),s:0}));
+  const last=Math.max(...[...c.notes,...c.bgm].map(n=>n.t+Math.min(8,bufs.get(c.key(n))?.duration||0)));
+  G={c,notes,lane:COL.map((_,l)=>notes.filter(n=>n.l===l&&n.h)),ptr:Array(7).fill(0),
+    q:[...c.bgm.map(n=>[n,0]),...notes.filter(n=>!n.h||!cfg.key).map(n=>[n,1])].sort((a,b)=>a[0].t-b[0].t),qi:0,
+    t0:ac.currentTime+2,est:null,pf:0,live:new Map(),src:new Set(),combo:0,max:0,cnt:[0,0,0,0],pt:0,first:0,
+    st:COL.map(()=>({n:0,hit:0,pt:0,d:[]})),hit:Array(7).fill(-9),jd:null,end:Math.max(last,.5)+.6,pau:false};
+  G.total=notes.filter(n=>n.h).length;$('pop').hidden=true;show('game');size();sched();requestAnimationFrame(frame)}
+function kill(){if(!G)return;G.dead=true;for(const s of G.src)try{s.stop()}catch(e){}G=null}
+const lat=()=>ac.outputLatency||ac.baseLatency||0;
+const raw=()=>ac.currentTime-G.t0-lat()-cfg.ofs/1000;
+function sched(){if(!G||G.pau)return;const now=ac.currentTime;while(G.qi<G.q.length&&G.t0+G.q[G.qi][0].t<now+.25){const[n]=G.q[G.qi++];sound(n,G.t0+n.t)}}
+setInterval(sched,60);
+function judge(n,k,d){n.s=1;const s=G.st[n.l],p=[1,.7,.3,0][k];s.n++;s.pt+=p;G.pt+=p;G.cnt[k]++;
+  if(k<3){s.hit++;s.d.push(d);G.combo++;G.max=Math.max(G.max,G.combo);G.hit[n.l]=G.est}else G.combo=0;
+  G.jd={k,d,at:performance.now()}}
+function tap(l,ts){
+  if(!G||G.pau||G.est===null)return;const t=G.est+Math.min(.05,Math.max(-.05,(ts-G.pf)/1000)),L=G.lane[l];let b=null;
+  for(let i=G.ptr[l];i<L.length&&L[i].t<t+.14;i++)if(!L[i].s&&(!b||Math.abs(L[i].t-t)<Math.abs(b.t-t)))b=L[i];
+  G.press=G.press||[];G.press[l]=performance.now();
+  if(!b)return;const d=t-b.t,a=Math.abs(d);if(a>.14)return;
+  if(cfg.key)sound(b,0);judge(b,a<=.045?0:a<=.09?1:2,d)}
+const cv=$('cv'),g=cv.getContext('2d');let W=0,Hh=0,X=[],LW=[];
+function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*d;cv.height=Hh*d;g.setTransform(d,0,0,d,0,0);if(!G)return;
+  const w=COL.map((_,l)=>!G.c.used.has(l)?0:hand.has(l)?1:.32),s=w.reduce((a,b)=>a+b),fw=Math.min(W,560);let x=(W-fw)/2;LW=w.map(v=>v/s*fw);X=LW.map(v=>{const r=x;x+=v;return r})}
+new ResizeObserver(()=>{if(G)size()}).observe(cv);
+function po(c,x,y,r,col,open,sq=0){
+  c.save();c.translate(x,y);c.scale(1+sq,1-sq);
+  c.fillStyle=col;c.beginPath();c.moveTo(-r,r*.75);c.bezierCurveTo(-r*1.1,-r*.9,-r*.6,-r*1.05,0,-r*1.05);c.bezierCurveTo(r*.6,-r*1.05,r*1.1,-r*.9,r,r*.75);c.quadraticCurveTo(0,r*1.12,-r,r*.75);c.fill();
+  c.save();c.clip();c.fillStyle='#2a123830';c.beginPath();c.ellipse(r*.25,r*.95,r*1.3,r*.55,-.2,0,7);c.fill();c.fillStyle='#ffffff99';c.beginPath();c.ellipse(-r*.5,-r*.62,r*.24,r*.12,-.7,0,7);c.fill();c.restore();
+  c.fillStyle='#2a1238';for(const s of[-1,1]){c.beginPath();c.ellipse(s*r*.36,-r*.2,r*.1,r*.15,0,0,7);c.fill()}
+  c.beginPath();c.ellipse(0,r*.25,r*(.12+.12*open),r*(.05+.25*open),0,0,7);c.fill();
+  if(open>.4){c.fillStyle='#ff5a6e';c.beginPath();c.ellipse(0,r*.36,r*.13,r*.09,0,0,7);c.fill()}
+  c.restore()}
+function side(f0,fw){
+  const I='#2a1238',n=G.cnt.reduce((a,b)=>a+b),F=(z,b)=>g.font=(b?'400 ':'800 ')+z+'px '+(b?'"Dela Gothic One"':'"M PLUS Rounded 1c"')+',sans-serif',x=Math.max(28,f0-330);
+  g.textAlign='left';g.textBaseline='top';g.fillStyle=I;F(18);g.fillText(G.c.title.slice(0,16),x,36,f0-x-30);
+  F(52,1);g.fillText(n?(G.pt/n*100).toFixed(1)+'%':'―',x,70);
+  ['ぴったり','いいね','おしい','ミス'].forEach((a,i)=>{F(18);g.fillText(a,x,152+i*32);g.fillText(G.cnt[i],x+110,152+i*32)});
+  g.fillText('速さ '+cfg.spd,x,296);
+  const rx=f0+fw+40,rw=Math.min(270,W-rx-28);if(rw<140)return;g.fillText('タイミングのズレ',rx,36);F(14);g.fillText('早い',rx,66);g.textAlign='right';g.fillText('遅い',rx+rw,66);
+  let y=100;for(const l of[...hand].sort()){if(!LW[l])continue;g.fillStyle=I;g.beginPath();g.roundRect(rx,y,rw,34,10);g.fill();g.fillStyle='#ffffff55';g.fillRect(rx+rw/2-1,y+4,2,26);
+    const d=G.st[l].d.slice(-16);d.forEach((v,i)=>{g.globalAlpha=.25+.75*(i+1)/d.length;g.fillStyle=COL[l];g.fillRect(rx+rw/2+v/.14*(rw/2-10)-2,y+6,4,22)});g.globalAlpha=1;y+=44}}
+function frame(now){
+  if(!G||G.dead)return;if(G.pau)return;requestAnimationFrame(frame);
+  const r=raw();if(G.est===null)G.est=r;else{const e=G.est+(now-G.pf)/1000,d=r-e;G.est=Math.abs(d)>.05?r:e+d*.08}G.pf=now;
+  const t=G.est,y0=Hh-Math.max(150,Hh*.2),v=(y0+40)/(2.6-cfg.spd*.21);
+  for(let l=0;l<7;l++){const L=G.lane[l];while(G.ptr[l]<L.length&&(L[G.ptr[l]].s||L[G.ptr[l]].t<t-.14)){const n=L[G.ptr[l]++];if(!n.s){n.miss=1;judge(n,3,0)}}}
+  const f0=X[0],fw=LW.reduce((a,b)=>a+b),wide=W>=960;g.fillStyle='#ffce1f';g.fillRect(0,0,W,Hh);if(wide){g.fillStyle='#ff9a3c';g.beginPath();g.ellipse(W/2,Hh+60,W*.7,Hh*.34,0,0,7);g.fill()}g.fillStyle='#2a1238';g.fillRect(wide?f0-8:0,0,wide?fw+16:W,Hh);
+  for(let l=0;l<7;l++)if(LW[l]){const h=hand.has(l);g.fillStyle=h?(l%2?'#3a2049':'#43285a'):'#321840';g.fillRect(X[l]+1,0,LW[l]-2,Hh);
+    if(held.has(l)&&h){G.press=G.press||[];G.press[l]=performance.now()}const pr=G.press&&performance.now()-G.press[l];if(pr<160){g.globalAlpha=.35*(1-pr/160);g.fillStyle=COL[l];g.fillRect(X[l]+1,y0-Hh*.35,LW[l]-2,Hh);g.globalAlpha=1}}
+  g.fillStyle='#fffaf0';g.fillRect(X[0]||0,y0-2,LW.reduce((a,b)=>a+b),4);
+  while(G.first<G.notes.length&&Math.max(G.notes[G.first].t,G.notes[G.first].e||0)<t-.4)G.first++;
+  for(let i=G.first;i<G.notes.length;i++){const n=G.notes[i],y=y0-(n.t-t)*v;if(y<-40)break;
+    if(!n.h&&n.t<=t){if(!n.s){n.s=1;G.hit[n.l]=t}}
+    const x=X[n.l]+LW[n.l]/2,rr=Math.min(LW[n.l]*.4,26);
+    if(n.e&&n.e>t&&!n.miss){const ye=y0-(n.e-t)*v,yb=Math.min(y,y0);g.globalAlpha=.5;g.fillStyle=COL[n.l];g.fillRect(x-rr*.6,ye,rr*1.2,yb-ye);g.globalAlpha=1}
+    if(n.s&&!n.miss)continue;
+    g.globalAlpha=n.miss?.25:n.h?1:.6;
+    g.fillStyle=COL[n.l];g.beginPath();g.ellipse(x,y,rr,Math.min(rr,15),0,0,7);g.fill();
+    if(rr>13){g.fillStyle='#2a1238';g.font='400 17px "Dela Gothic One",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ポ',x,y+1)}g.globalAlpha=1}
+  for(let l=0;l<7;l++)if(LW[l]){const a=Math.max(0,1-(t-G.hit[l])/.22),R=Math.min(LW[l]*.42,34);po(g,X[l]+LW[l]/2,y0+22+R-a*12,R,COL[l],a,-a*.12)}
+  g.textAlign='center';g.textBaseline='middle';for(const l of hand)if(LW[l]){const x=X[l]+LW[l]/2,kw=Math.min(LW[l]-10,64),dn=held.has(l),ky=Hh-42+(dn?4:0);g.fillStyle='#b9a6c4';g.fillRect(x-kw/2,Hh-42,kw,36);g.fillStyle=dn?COL[l]:'#fffaf0';g.fillRect(x-kw/2,ky,kw,31);g.fillStyle='#2a1238';g.font='800 '+(cfg.keys[l][1].length>2?13:18)+'px "M PLUS Rounded 1c",sans-serif';g.fillText(cfg.keys[l][1],x,ky+16)}
+  if(wide)side(f0,fw);
+  g.textAlign='left';g.textBaseline='top';g.fillStyle='#fff';g.font='800 16px "M PLUS Rounded 1c",sans-serif';
+  const dn=G.cnt.reduce((a,b)=>a+b);if(!wide)g.fillText(dn?(G.pt/dn*100).toFixed(1)+'%':'',14,20);
+  g.fillStyle='#e8274b';g.fillRect(0,0,W*Math.min(1,Math.max(0,t/G.end)),5);
+  g.textAlign='center';
+  if(t<0){g.fillStyle='#fff';g.font='400 40px "Dela Gothic One",sans-serif';g.fillText('まもなく開始',W/2,Hh*.34)}
+  if(G.combo>2){g.fillStyle='#ffffffcc';g.font='400 46px "Dela Gothic One",sans-serif';g.fillText(G.combo,W/2,Hh*.24)}
+  if(G.jd&&performance.now()-G.jd.at<450){const j=G.jd;g.font='400 28px "Dela Gothic One",sans-serif';g.fillStyle=['#ffce1f','#6fe08a','#5ad1f5','#ff5a6e'][j.k];g.fillText(['ぴったり','いいね','おしい','ミス'][j.k],W/2,Hh*.34);
+    if(j.k===1||j.k===2){g.font='800 16px "M PLUS Rounded 1c",sans-serif';g.fillStyle='#fff';g.fillText(j.d<0?'早い':'遅い',W/2,Hh*.34+36)}}
+  if(t>G.end)finish()}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const x=e.clientX-cv.getBoundingClientRect().left;let b=-1,bd=1e9;for(const l of hand)if(LW[l]){const d=Math.max(X[l]-x,x-X[l]-LW[l],0);if(d<bd){bd=d;b=l}}if(b>=0)tap(b,e.timeStamp)});
+cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});cv.oncontextmenu=e=>e.preventDefault();
+const slide=d=>{cfg.spd=Math.max(1,Math.min(10,cfg.spd+d));opts();save()};
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
+  if(G){
+    if(c==='Escape'){e.preventDefault();if(!e.repeat)G.pau?resume():pause();return}
+    if(G.pau){if(c==='Enter'&&document.activeElement===document.body){e.preventDefault();resume()}return}
+    if(c==='ArrowUp'||c==='ArrowDown'){e.preventDefault();slide(c==='ArrowUp'?.5:-.5);return}
+    const l=cfg.keys.findIndex(k=>k[0]===c);if(l<0)return;e.preventDefault();if(e.repeat||held.has(l))return;held.add(l);if(hand.has(l))tap(l,e.timeStamp);return}
+  if(!$('menu').hidden&&wait>=0){e.preventDefault();
+    if(c==='Escape')wait=-1;
+    else if(!c||/^(Enter|NumpadEnter|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock)/.test(c)){$('kmsg').textContent='そのキーは使えません。別のキーを押してください。';return}
+    else{const o=cfg.keys.findIndex(k=>k[0]===c),nk=[c,c==='Space'?'空白':/^Key/.test(c)?c.slice(3):/^Digit/.test(c)?c.slice(5):e.key.length===1?e.key:c.slice(0,6)],K=cfg.keys.map(x=>[...x]);if(o>=0)K[o]=K[wait];K[wait]=nk;cfg.keys=K;wait=-1;save()}
+    menu();return}
+  if(e.repeat||busy)return;const free=!/^(BUTTON|INPUT|A)$/.test(document.activeElement.tagName);
+  if(!$('res').hidden){if(c==='Escape')home();else if(c==='Enter'&&free){e.preventDefault();start()}return}
+  if(c==='Enter'&&free){e.preventDefault();start()}
+  else{const m=c.match(/^(?:Digit|Numpad)([1-7])$/);if(m&&document.activeElement.tagName!=='INPUT'){const l=m[1]-1;if(cur().used.has(l)){hand.has(l)?hand.delete(l):hand.add(l);menu()}}}});
+addEventListener('keyup',e=>{const l=cfg.keys.findIndex(k=>k[0]===e.code);if(l>=0){held.delete(l);if(G&&!G.pau)e.preventDefault()}});
+addEventListener('blur',()=>{held.clear();pause()});
+function pause(){if(!G||G.pau)return;G.pau=true;held.clear();ac.suspend();$('pop').hidden=false}
+async function resume(){if(!G)return;await ac.resume();if(!G)return;G.pau=false;G.est=null;$('pop').hidden=true;requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('pause').onclick=pause;$('resume').onclick=resume;$('again').onclick=start;
+const home=()=>{kill();if(ac)ac.resume();say('');opts();menu();show('menu')};$('quit').onclick=$('back').onclick=home;
+$('play').onclick=$('re').onclick=start;
+let avg=0;
+function finish(){const x=G;show('res');$('rt').textContent=x.c.title;$('rate').textContent=(x.total?x.pt/x.total*100:0).toFixed(1)+'%';
+  $("cnt").innerHTML=`ぴったり ${x.cnt[0]}　いいね ${x.cnt[1]}　おしい ${x.cnt[2]}　ミス ${x.cnt[3]}<br>最大コンボ ${x.max}`;
+  const f=d=>Math.abs(d)<3?'ほぼ0':Math.abs(d)+'ms '+(d<0?'早い':'遅い');
+  $('per').innerHTML=x.st.map((s,l)=>{if(!s.n)return'';const p=s.pt/s.n*100,m=s.d.length?Math.round(s.d.reduce((a,b)=>a+b)/s.d.length*1000):0;
+    return`<div>${x.c.demo?'BPM '+BPMS[l]:'レーン '+(l+1)}<i><b style="width:${p}%;background:${COL[l]}"></b></i><span>${p.toFixed(0)}%　${s.d.length?f(m):'―'}</span></div>`}).join('');
+  const d=x.st.flatMap(s=>s.d).sort((a,b)=>a-b);avg=d.length>=10?Math.round(d[d.length>>1]*1000/5)*5:0;
+  $('fix').hidden=!avg;$('fix').disabled=false;$('fix').textContent=`${Math.abs(avg)}ms${avg<0?'早く':'遅く'}叩いている分を補正する`;kill()}
+$('fix').onclick=()=>{cfg.ofs=Math.max(-200,Math.min(200,cfg.ofs+avg));save();opts();$('fix').disabled=true;$('fix').textContent='次の演奏から補正します'};
+
+/* ---- 表紙 ---- */
+const hc=$('hero'),h=hc.getContext('2d');
+function hero(now){requestAnimationFrame(hero);if($('menu').hidden||(calm&&hero.w===hc.clientWidth))return;
+  const w=hc.clientWidth,H=hc.clientHeight,d=Math.min(2,devicePixelRatio||1);if(hero.w!==w){hero.w=w;hc.width=w*d;hc.height=H*d}h.setTransform(d,0,0,d,0,0);
+  h.clearRect(0,0,w,H);const fw=Math.min(w-32,608),x0=(w-fw)/2,cw=fw/7,r=cw*.46,fl=H-r-14,s=calm?2.3:now/1000%30;
+  h.fillStyle='#ff9a3c';h.beginPath();h.ellipse(w/2,H+30,w*.75,90,0,0,7);h.fill();h.fillStyle='#2a1238';h.fillRect(0,H-8,w,8);
+  BPMS.forEach((b,l)=>{const p=s*b/60%1,u=4*p*(1-p),x=x0+cw*(l+.5),on=Math.max(0,1-p*5);
+    h.fillStyle='#2a123855';h.beginPath();h.ellipse(x,H-10,r*(1-.45*u),6,0,0,7);h.fill();po(h,x,fl-u*(H-2*r-34),r,COL[l],Math.max(on,.15),on*.14)})}
+requestAnimationFrame(hero);
+opts();menu();
+DB(s=>s.get('last')).then(async f=>{if(f&&f.length&&!charts.length&&!G&&!busy){await openFiles(f);say('前回開いた曲を読み込みました。')}}).catch(()=>{});
+}
+</script></body></html>
